@@ -9,7 +9,6 @@ import os
 import re
 from funasr import AutoModel
 import pykakasi
-import tempfile
 
 record_dir = "record"
 selected_script = "user"
@@ -44,8 +43,7 @@ result=''
 confirmed_option=''
 confirmed_result=''
 select = True
-audio_bytes=''
-temp_path=''
+take_filename=''
 
 def evaluate_speech(emotion,user_dur,user_f0,user_db,stats_df):
     row = stats_df[stats_df['感情'] == emotion]
@@ -177,6 +175,12 @@ elif st.session_state.page == "line":
         btn_custom = st.button("自分で用意する",use_container_width=True)
     if btn_decide or btn_custom:
         st.session_state.select = btn_decide
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        st.session_state.script_id = selected_script
+        script_name = os.path.splitext(selected_script)[0]
+        dir_path = os.path.join(record_dir, f"{script_name}_{timestamp}")
+        os.makedirs(dir_path, exist_ok=True)
+        st.session_state.session_dir = dir_path
         st.session_state.history = []
         st.session_state.take_num = 1
         st.session_state.page = "practice"
@@ -295,42 +299,39 @@ elif st.session_state.page == "practice":
             col5,col6 = st.columns(2)
             with col5:
                 if st.button("このテイクを評価して次へ進む", key=f"eval_btn_{current_take}", type="primary",use_container_width=True):
-                 
+                    take_filename = os.path.join(st.session_state.session_dir, f"take{current_take}.wav")
                     audio_bytes = audio_value.getvalue()
-                    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+
+                    with open(take_filename, "wb") as f:
                         f.write(audio_bytes)
-                        temp_path = f.name
-                    
-                    try:
-                        sound = parselmouth.Sound(temp_path)
-                        audio = sound.values[0]
-                        times = sound.xs()
 
-                        threshold = 0.01
-                            
-                        active = np.where(np.abs(audio) > threshold)[0]
+                    sound = parselmouth.Sound(take_filename)
 
-                        if len(active) > 0:
-                            start_time = times[active[0]]
-                            end_time = times[active[-1]]
-                            duration = end_time - start_time
-                        else:
-                            duration = sound.get_total_duration()
+                    audio = sound.values[0]
+                    times = sound.xs()
 
-                        pitch = sound.to_pitch()
-                        nonzero_pitch = pitch.selected_array["frequency"][pitch.selected_array["frequency"] > 0]
-                        f0_range = (np.percentile(nonzero_pitch, 95) - np.percentile(nonzero_pitch, 5)) if len(nonzero_pitch) > 0 else 0
+                    threshold = 0.01
+
+                    active = np.where(np.abs(audio) > threshold)[0]
+
+                    if len(active) > 0:
+                        start_time = times[active[0]]
+                        end_time = times[active[-1]]
+                        duration = end_time - start_time
+                    else:
+                        duration = sound.get_total_duration()
+
+                    pitch = sound.to_pitch()
+                    nonzero_pitch = pitch.selected_array["frequency"][pitch.selected_array["frequency"] > 0]
+                    f0_range = (np.percentile(nonzero_pitch, 95) - np.percentile(nonzero_pitch, 5)) if len(nonzero_pitch) > 0 else 0
                         
-                        intensity = sound.to_intensity()
-                        valid_intensity = intensity.values[0][intensity.values[0] > 0]
-                        mean_intensity = float(valid_intensity.mean()) if len(valid_intensity) > 0 else 0
-                        transcript = transcribe_audio(audio_bytes)
-                        transration = trans(transcript)
-                        count = len(transration)
-                        rate = (count/duration) if duration > 0 else 0.0
-
-                    finally:
-                        os.remove(temp_path)
+                    intensity = sound.to_intensity()
+                    valid_intensity = intensity.values[0][intensity.values[0] > 0]
+                    mean_intensity = float(valid_intensity.mean()) if len(valid_intensity) > 0 else 0
+                    transcript = transcribe_audio(take_filename)
+                    transration = trans(transcript)
+                    count = len(transration)
+                    rate = (count/duration) if duration > 0 else 0.0
 
                     # 結果を履歴リスト（history）に追加して保存！
                     st.session_state.history.append({
