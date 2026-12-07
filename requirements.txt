@@ -1,9 +1,10 @@
 audio-recorder-streamlit==0.0.10
-git+https://github.com/modelscope/FunASR.git@c494af50bc76dec0b09dab566406b9613ee197e6#egg=funasr
+funasr==1.4.16
+torch==2.8.0
+torchaudio==2.8.0
 modelscope==1.37.1
 numpy==2.0.2
 pandas==2.3.3
 praat-parselmouth==0.4.7
 pykakasi==2.3.0
 streamlit==1.50.0
-torch==2.8.0
