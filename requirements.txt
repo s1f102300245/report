@@ -1,5 +1,5 @@
 audio-recorder-streamlit==0.0.10
-git+https://github.com/modelscope/FunASR.git@f793eae5778eae93854646f9b4b9c42a23584651#egg=funasr
+git+https://github.com/modelscope/FunASR.git@c494af50bc76dec0b09dab566406b9613ee197e6#egg=funasr
 modelscope==1.37.1
 numpy==2.0.2
 pandas==2.3.3
