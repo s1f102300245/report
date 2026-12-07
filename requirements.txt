@@ -3,6 +3,6 @@ audio-recorder-streamlit==0.0.10
 numpy==2.0.2
 pandas==2.3.3
 praat-parselmouth==0.4.7
-funasr
+git+https://github.com/modelscope/FunASR.git@f793eae5778eae93854646f9b4b9c42a23584651#egg=funasr
 modelscope==1.37.1
 pykakasi==2.3.0
